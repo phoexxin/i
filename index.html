@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CarCrush OS Ultimate</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --ios-blur: blur(25px);
+            --accent: #007AFF;
+            --green: #34C759;
+            --red: #FF3B30;
+            --glass: rgba(20, 20, 20, 0.7);
+            --card-bg: rgba(255, 255, 255, 0.1);
+        }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            font-family: -apple-system, system-ui, sans-serif;
+            background: #000; color: white; overflow: hidden;
+        }
+
+        #wallpaper {
+            position: fixed; inset: 0;
+            background: url('https://images.unsplash.com/photo-1614850523296-d8c1af93d400?q=80&w=2070') center/cover;
+            z-index: 1; transform: scale(1.1); transition: 0.8s;
+        }
+
+        #home-screen {
+            position: relative; z-index: 2; height: 100vh;
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            grid-auto-rows: min-content; gap: 25px; padding: 70px 25px;
+        }
+
+        .icon-wrapper { display: flex; flex-direction: column; align-items: center; gap: 8px; transition: 0.2s; }
+        .icon-wrapper:active { transform: scale(0.9); opacity: 0.7; }
+        .icon { width: 62px; height: 62px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 32px; box-shadow: 0 8px 20px rgba(0,0,0,0.4); }
+        .icon-label { font-size: 12px; font-weight: 400; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+
+        /* ОКНА */
+        .window {
+            position: fixed; inset: 0; background: var(--glass);
+            backdrop-filter: var(--ios-blur); -webkit-backdrop-filter: var(--ios-blur);
+            z-index: 100; display: none; flex-direction: column;
+            animation: appOpen 0.4s cubic-bezier(0, 0.9, 0.1, 1);
+        }
+        .window.active { display: flex; }
+        @keyframes appOpen { from { transform: scale(1.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .win-header { padding: 60px 25px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .win-content { flex: 1; overflow-y: auto; padding: 0 20px 100px; }
+        .back-btn { color: var(--accent); font-size: 18px; font-weight: 500; cursor: pointer; }
+
+        /* INSTAGRAM STYLE */
+        .insta-post { background: var(--card-bg); border-radius: 15px; margin-bottom: 20px; overflow: hidden; }
+        .post-img { width: 100%; aspect-ratio: 1; background: #333 center/cover; }
+        .post-info { padding: 12px; }
+        .post-actions { display: flex; gap: 15px; font-size: 20px; margin-bottom: 5px; }
+
+        /* HOUSE SYSTEM */
+        .house-card { background: var(--card-bg); border-radius: 18px; padding: 15px; margin-bottom: 15px; border: 1px solid rgba(255,255,255,0.1); }
+        .house-price { color: var(--green); font-weight: bold; font-size: 18px; }
+
+        .ios-btn { background: var(--accent); border: none; border-radius: 12px; color: white; padding: 15px; font-weight: 600; width: 100%; cursor: pointer; }
+        
+        #dock {
+            position: fixed; bottom: 25px; left: 20px; right: 20px;
+            height: 95px; background: rgba(255,255,255,0.25);
+            backdrop-filter: blur(40px); border-radius: 35px;
+            z-index: 10; display: flex; justify-content: space-evenly; align-items: center;
+        }
+
+        #notif {
+            position: fixed; top: 15px; left: 15px; right: 15px; z-index: 1000;
+            background: rgba(30, 30, 30, 0.9); padding: 15px; border-radius: 20px;
+            display: none; transform: translateY(-150%); transition: 0.4s;
+        }
+    </style>
+</head>
+<body>
+
+<div id="wallpaper"></div>
+<div id="notif"><b></b><br><span></span></div>
+
+<div id="home-screen">
+    <div class="icon-wrapper" onclick="openApp('insta')"><div class="icon" style="background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)">📸</div><div class="icon-label">CC-Gram</div></div>
+    <div class="icon-wrapper" onclick="openApp('houses')"><div class="icon" style="background: linear-gradient(#5ac8fa, #0575E6)">🏠</div><div class="icon-label">Дома</div></div>
+    <div class="icon-wrapper" onclick="openApp('bank')"><div class="icon" style="background: #27ae60">💰</div><div class="icon-label">Банк</div></div>
+    <div class="icon-wrapper" onclick="openApp('jobs')"><div class="icon" style="background: #f39c12">💼</div><div class="icon-label">Работа</div></div>
+    <div class="icon-wrapper" onclick="openApp('settings')"><div class="icon" style="background: #8e8e93">⚙️</div><div class="icon-label">Настройки</div></div>
+</div>
+
+<div id="dock">
+    <div class="icon-wrapper" onclick="openApp('phone')"><div class="icon" style="background: #34C759">📞</div></div>
+    <div class="icon-wrapper" onclick="openApp('messages')"><div class="icon" style="background: #007AFF">💬</div></div>
+</div>
+
+<div id="win-insta" class="window">
+    <div class="win-header"><span class="back-btn" onclick="closeApp()">Закрыть</span><h2>CC-Gram</h2><span style="font-size:22px">➕</span></div>
+    <div class="win-content" id="insta-feed">
+        </div>
+</div>
+
+<div id="win-houses" class="window">
+    <div class="win-header"><span class="back-btn" onclick="closeApp()">Назад</span><h2>Недвижимость</h2><span></span></div>
+    <div class="win-content">
+        <div id="my-house" style="margin-bottom: 20px;"></div>
+        <h3>Доступно к покупке</h3>
+        <div id="houses-list"></div>
+    </div>
+</div>
+
+<div id="win-bank" class="window">
+    <div class="win-header"><span class="back-btn" onclick="closeApp()">Назад</span><h2>Банк</h2><span></span></div>
+    <div class="win-content">
+        <div class="house-card" style="text-align:center">
+            <small>Ваш баланс</small>
+            <h1 id="balance-val" style="font-size:40px; margin:10px 0">$0</h1>
+        </div>
+        <button class="ios-btn" onclick="addMoney(500)">Запросить пособие ($500)</button>
+    </div>
+</div>
+
+<script>
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+
+    let db = JSON.parse(localStorage.getItem('cc_os_ultimate')) || {
+        money: 2500,
+        house: null,
+        posts: [
+            {user: 'NightRider', img: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=500', likes: 124, text: 'Моя новая ласточка! 🏎️'},
+            {user: 'RichGuy', img: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=500', likes: 890, text: 'Вид из окна просто пушка.'}
+        ],
+        marketHouses: [
+            {id: 1, name: 'Студия в гетто', price: 5000, class: 'Эконом', icon: '🏚️'},
+            {id: 2, name: 'Квартира в центре', price: 25000, class: 'Комфорт', icon: '🏢'},
+            {id: 3, name: 'Вилла на Вайнвуде', price: 150000, class: 'Люкс', icon: '🏰'}
+        ]
+    };
+
+    function save() {
+        localStorage.setItem('cc_os_ultimate', JSON.stringify(db));
+        render();
+    }
+
+    function openApp(id) {
+        document.querySelectorAll('.window').forEach(w => w.classList.remove('active'));
+        document.getElementById('win-' + id).classList.add('active');
+        tg.HapticFeedback.impactOccurred('medium');
+    }
+
+    function closeApp() { document.querySelectorAll('.window').forEach(w => w.classList.remove('active')); }
+
+    function notify(title, text) {
+        const n = document.getElementById('notif');
+        n.querySelector('b').innerText = title;
+        n.querySelector('span').innerText = text;
+        n.style.display = 'block';
+        setTimeout(() => n.style.transform = 'translateY(0)', 10);
+        setTimeout(() => {
+            n.style.transform = 'translateY(-150%)';
+            setTimeout(() => n.style.display = 'none', 400);
+        }, 3000);
+    }
+
+    // ЛОГИКА ИНСТЫ
+    function renderInsta() {
+        const feed = document.getElementById('insta-feed');
+        feed.innerHTML = db.posts.map(p => `
+            <div class="insta-post">
+                <div style="padding:10px; font-weight:600;">@${p.user}</div>
+                <div class="post-img" style="background-image:url('${p.img}')"></div>
+                <div class="post-info">
+                    <div class="post-actions">❤️ 💬 ✈️</div>
+                    <b>${p.likes} отметок "Нравится"</b><br>
+                    <span><b>${p.user}</b> ${p.text}</span>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // ЛОГИКА ДОМОВ
+    function buyHouse(id) {
+        const h = db.marketHouses.find(x => x.id === id);
+        if(db.money < h.price) return notify('Отказ', 'Недостаточно денег в банке!');
+        
+        db.money -= h.price;
+        db.house = h;
+        save();
+        notify('Поздравляем!', `Вы купили: ${h.name}`);
+        tg.HapticFeedback.notificationOccurred('success');
+    }
+
+    function render() {
+        document.getElementById('balance-val').innerText = '$' + db.money.toLocaleString();
+        
+        // Рендер домов
+        const hList = document.getElementById('houses-list');
+        hList.innerHTML = db.marketHouses.map(h => `
+            <div class="house-card">
+                <div style="display:flex; justify-content:space-between">
+                    <b>${h.icon} ${h.name}</b>
+                    <span class="house-price">$${h.price.toLocaleString()}</span>
+                </div>
+                <p style="font-size:12px; opacity:0.6; margin:5px 0 12px;">Класс: ${h.class}</p>
+                <button class="ios-btn" style="padding:8px" onclick="buyHouse(${h.id})">Купить</button>
+            </div>
+        `).join('');
+
+        const myH = document.getElementById('my-house');
+        myH.innerHTML = db.house ? `
+            <h3>Мое жилье</h3>
+            <div class="house-card" style="border-color:var(--green)">
+                <b>${db.house.icon} ${db.house.name}</b><br>
+                <small>Статус: Владелец</small>
+            </div>
+        ` : '<h3>У вас пока нет недвижимости</h3>';
+        
+        renderInsta();
+    }
+
+    function addMoney(v) { db.money += v; save(); notify('Банк', 'Баланс пополнен'); }
+
+    render();
+</script>
+</body>
+</html>
